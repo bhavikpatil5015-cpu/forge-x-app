@@ -91,12 +91,16 @@ class OpenRouterProvider : AiProvider {
 
             val status = connection.responseCode
             if (status !in 200..299) throw responseError(connection, status)
+            var streamCompleted = false
             connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
                 while (true) {
                     currentCoroutineContext().ensureActive()
                     val line = reader.readLine() ?: break
                     val payload = parseSseData(line) ?: continue
-                    if (payload == "[DONE]") break
+                    if (payload == "[DONE]") {
+                        streamCompleted = true
+                        break
+                    }
                     val response = JSONObject(payload)
                     val choices = response.optJSONArray("choices") ?: continue
                     val delta = choices.optJSONObject(0)?.optJSONObject("delta")
@@ -104,6 +108,7 @@ class OpenRouterProvider : AiProvider {
                     if (content.isNotEmpty()) emit(content)
                 }
             }
+            if (!streamCompleted) throw IOException("OpenRouter stream ended before completion.")
         } finally {
             connection.disconnect()
         }
