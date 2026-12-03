@@ -1,0 +1,37 @@
+# Gradle files
+.gradle/
+build/
+*.apk
+*.aar
+
+# Local configuration file
+local.properties
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Output
+out/
+
+# Kotlin
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.zip
+*.tar
+*.tar.gz
+
+# Test coverage
+coverage/
+*.lcov
