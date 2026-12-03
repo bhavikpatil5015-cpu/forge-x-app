@@ -1,0 +1,51 @@
+# Gradle files
+.gradle/
+.kotlin/
+build/
+*.apk
+*.aar
+
+# Local configuration file
+local.properties
+secrets.properties
+keystore.properties
+
+# Local secrets and signing material
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Output
+out/
+
+# Kotlin
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.zip
+*.tar
+*.tar.gz
+
+# Test coverage
+coverage/
+*.lcov
