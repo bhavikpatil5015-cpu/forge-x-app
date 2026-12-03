@@ -100,7 +100,7 @@ fun SettingsScreen(
         )
         if (providerSettings.hasOpenRouterKey) {
             Text(
-                "API key saved in Android Keystore",
+                "API key encrypted using Android Keystore",
                 color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),

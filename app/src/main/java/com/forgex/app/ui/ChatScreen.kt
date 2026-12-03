@@ -126,7 +126,7 @@ fun ChatScreen(
                 ) {
                     Text("A clear space to think.", style = MaterialTheme.typography.headlineSmall)
                     Text(
-                        "Start a conversation. Your messages stay on this device. Connect OpenRouter in Settings to get AI responses.",
+                        "Conversation history is stored on this device. Prompts are sent to OpenRouter when you request AI responses.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
                     )
