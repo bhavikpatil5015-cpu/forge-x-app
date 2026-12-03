@@ -16,7 +16,7 @@ import com.forgex.app.ui.ForgeViewModel
 class MainActivity : ComponentActivity() {
     private val viewModel: ForgeViewModel by viewModels {
         val app = application as ForgeXApplication
-        ForgeViewModel.Factory(app.conversations, app.preferences)
+        ForgeViewModel.Factory(app.conversations, app.preferences, app.openRouter)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

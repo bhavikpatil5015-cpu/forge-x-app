@@ -59,10 +59,15 @@ abstract class ConversationDao {
         now: Long,
         newConversationId: String,
         newMessageId: String,
+        role: String = "user",
     ): String {
         val id = conversationId ?: newConversationId
         if (conversationId == null) {
-            val title = content.lineSequence().first().trim().take(48).ifBlank { "New chat" }
+            val title = if (role == "user") {
+                content.lineSequence().first().trim().take(48).ifBlank { "New chat" }
+            } else {
+                "New chat"
+            }
             insertConversation(ConversationEntity(id, title, now, now))
         } else {
             updateTimestamp(id, now)
@@ -73,8 +78,12 @@ abstract class ConversationDao {
                 conversationId = id,
                 content = content,
                 createdAt = now,
+                role = role,
             ),
         )
         return id
     }
+
+    @Query("UPDATE messages SET content = :content WHERE id = :messageId")
+    abstract suspend fun updateMessage(messageId: String, content: String)
 }

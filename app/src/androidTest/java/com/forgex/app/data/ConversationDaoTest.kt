@@ -47,10 +47,15 @@ class ConversationDaoTest {
             now = 100L,
             newConversationId = "unused-conversation",
             newMessageId = "message-0",
+            role = "assistant",
         )
 
         assertEquals("conversation-1", id)
         assertEquals(2, dao.observeMessages(id).first().size)
+        assertEquals(
+            listOf("user", "assistant"),
+            dao.observeMessages(id).first().map(MessageEntity::role),
+        )
         assertEquals(
             listOf("message-1", "message-0"),
             dao.observeMessages(id).first().map(MessageEntity::id),

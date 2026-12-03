@@ -43,11 +43,16 @@ fun ForgeApp(viewModel: ForgeViewModel) {
     val title by viewModel.selectedTitle.collectAsState()
     val messages by viewModel.messages.collectAsState()
     val isSavingMessage by viewModel.isSavingMessage.collectAsState()
+    val isGenerating by viewModel.isGenerating.collectAsState()
+    val streamingResponse by viewModel.streamingResponse.collectAsState()
+    val providerSettings by viewModel.providerSettings.collectAsState()
+    val models by viewModel.models.collectAsState()
+    val isLoadingModels by viewModel.isLoadingModels.collectAsState()
+    val canRetryResponse by viewModel.canRetryResponse.collectAsState()
     val query by viewModel.searchQuery.collectAsState()
     val results by viewModel.searchResults.collectAsState()
     val error by viewModel.error.collectAsState()
     var destination by rememberSaveable { mutableStateOf(Destination.CHAT.name) }
-    var showUnavailable by rememberSaveable { mutableStateOf(false) }
     var showClearConfirmation by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -111,10 +116,17 @@ fun ForgeApp(viewModel: ForgeViewModel) {
                         title = title,
                         messages = messages,
                         isSavingMessage = isSavingMessage,
+                        isGenerating = isGenerating,
+                        streamingResponse = streamingResponse,
+                        selectedModel = providerSettings.selectedModel,
+                        hasProviderKey = providerSettings.hasOpenRouterKey,
+                        canRetry = canRetryResponse && !isGenerating,
                         onMenu = { scope.launch { drawerState.open() } },
                         onNewChat = viewModel::newConversation,
                         onSend = { message, onSaved -> viewModel.sendMessage(message, onSaved) },
-                        onModelStatus = { showUnavailable = true },
+                        onModelStatus = { destination = Destination.SETTINGS.name },
+                        onCancelGeneration = viewModel::cancelResponse,
+                        onRetry = viewModel::retryResponse,
                         modifier = Modifier.fillMaxSize(),
                     )
                     Destination.SEARCH -> SearchScreen(
@@ -130,7 +142,14 @@ fun ForgeApp(viewModel: ForgeViewModel) {
                     )
                     Destination.SETTINGS -> SettingsScreen(
                         theme = theme,
+                        providerSettings = providerSettings,
+                        models = models,
+                        isLoadingModels = isLoadingModels,
                         onThemeChange = viewModel::setTheme,
+                        onSaveApiKey = viewModel::setOpenRouterApiKey,
+                        onRemoveApiKey = viewModel::clearOpenRouterApiKey,
+                        onRefreshModels = viewModel::refreshModels,
+                        onModelChange = viewModel::selectModel,
                         onClearChats = { showClearConfirmation = true },
                         onBack = { destination = Destination.CHAT.name },
                         modifier = Modifier.fillMaxSize(),
@@ -142,17 +161,6 @@ fun ForgeApp(viewModel: ForgeViewModel) {
                 }
             }
         }
-    }
-
-    if (showUnavailable) {
-        AlertDialog(
-            onDismissRequest = { showUnavailable = false },
-            title = { Text("AI not connected") },
-            text = { Text("Forge X currently stores conversations on this device. Connect an AI provider in a future release to generate responses.") },
-            confirmButton = {
-                TextButton(onClick = { showUnavailable = false }) { Text("OK") }
-            },
-        )
     }
 
     if (showClearConfirmation) {

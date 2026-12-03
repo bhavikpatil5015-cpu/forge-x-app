@@ -31,12 +31,12 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         Column(Modifier.padding(horizontal = 24.dp, vertical = 24.dp)) {
             Text("Forge X", style = MaterialTheme.typography.headlineMedium)
             Text(
-                "A private, local-first workspace for future AI-assisted development.",
+                "A private, local-first workspace for AI-assisted development.",
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(top = 8.dp),
             )
             Text(
-                "This phase stores conversation text only on your device. It does not connect to an AI service, execute terminal commands, upload files, or sync data.",
+                "Conversations are stored on this device. When you request an AI response, its conversation context is sent to OpenRouter using your API key. Termux execution and coding-agent integrations are not available yet.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 20.dp),

@@ -22,4 +22,22 @@ class PreferenceRepositoryTest {
         assertEquals(ThemePreference.DARK, repository.theme.first())
         repository.setTheme(ThemePreference.SYSTEM)
     }
+
+    @Test
+    fun providerModelAndEncryptedKeyArePersisted() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val repository = PreferenceRepository(context)
+        val secret = "test-openrouter-key"
+
+        repository.setOpenRouterApiKey(secret)
+        repository.setOpenRouterModel("provider/model:free")
+
+        assertEquals(secret, repository.openRouterApiKey())
+        assertEquals("provider/model:free", repository.providerSettings.first().selectedModel)
+        assertEquals(true, repository.providerSettings.first().hasOpenRouterKey)
+
+        repository.clearOpenRouterApiKey()
+        assertEquals(null, repository.openRouterApiKey())
+        assertEquals(false, repository.providerSettings.first().hasOpenRouterKey)
+    }
 }

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material.icons.filled.StopCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -54,10 +55,17 @@ fun ChatScreen(
     title: String,
     messages: List<MessageEntity>,
     isSavingMessage: Boolean,
+    isGenerating: Boolean,
+    streamingResponse: String,
+    selectedModel: String,
+    hasProviderKey: Boolean,
+    canRetry: Boolean,
     onMenu: () -> Unit,
     onNewChat: () -> Unit,
     onSend: (String, () -> Unit) -> Unit,
     onModelStatus: () -> Unit,
+    onCancelGeneration: () -> Unit,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var draft by rememberSaveable { mutableStateOf("") }
@@ -93,7 +101,14 @@ fun ChatScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             OutlinedButton(onClick = onModelStatus) {
-                Text("No model connected")
+                Text(
+                    when {
+                        !hasProviderKey -> "Connect OpenRouter"
+                        selectedModel.isBlank() -> "Choose a model"
+                        else -> selectedModel.substringAfterLast("/")
+                    },
+                    maxLines = 1,
+                )
             }
             androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
             OutlinedButton(onClick = { showAgentInfo = true }) {
@@ -111,7 +126,7 @@ fun ChatScreen(
                 ) {
                     Text("A clear space to think.", style = MaterialTheme.typography.headlineSmall)
                     Text(
-                        "Start a conversation. Your messages stay on this device; AI replies are unavailable until a provider is connected.",
+                        "Start a conversation. Your messages stay on this device. Connect OpenRouter in Settings to get AI responses.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -130,9 +145,19 @@ fun ChatScreen(
                 items(messages, key = MessageEntity::id) { message ->
                     MessageBubble(message)
                 }
-                item {
+                if (isGenerating) {
+                    item(key = "streaming-response") {
+                        StreamingBubble(streamingResponse)
+                    }
+                }
+                if (canRetry) {
+                    item(key = "retry-response") {
+                        TextButton(onClick = onRetry) { Text("Retry AI response") }
+                    }
+                }
+                if (messages.isNotEmpty()) item {
                     Text(
-                        "Messages are stored locally. No AI response was generated.",
+                        "Conversation stored on this device.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
@@ -144,6 +169,7 @@ fun ChatScreen(
         Composer(
             draft = draft,
             isSavingMessage = isSavingMessage,
+            isGenerating = isGenerating,
             onDraftChange = { draft = it },
             onSend = {
                 val submittedMessage = draft
@@ -151,14 +177,15 @@ fun ChatScreen(
                     if (draft == submittedMessage) draft = ""
                 }
             },
+            onCancel = onCancelGeneration,
         )
     }
 
     if (showAgentInfo) {
         AlertDialog(
             onDismissRequest = { showAgentInfo = false },
-            title = { Text("Agent mode unavailable") },
-            text = { Text("Task execution and terminal integration are not available in this version.") },
+            title = { Text("Coding agent unavailable") },
+            text = { Text("OpenCode and Termux execution are not connected in this build. No agent task has been started.") },
             confirmButton = {
                 TextButton(onClick = { showAgentInfo = false }) { Text("OK") }
             },
@@ -170,10 +197,14 @@ fun ChatScreen(
 private fun MessageBubble(message: MessageEntity) {
     Row(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
+        horizontalArrangement = if (message.role == "user") Arrangement.End else Arrangement.Start,
     ) {
         Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = if (message.role == "user") {
+                MaterialTheme.colorScheme.surfaceVariant
+            } else {
+                MaterialTheme.colorScheme.surface
+            },
             shape = MaterialTheme.shapes.large,
             modifier = Modifier.widthIn(max = 680.dp),
         ) {
@@ -189,11 +220,31 @@ private fun MessageBubble(message: MessageEntity) {
 }
 
 @Composable
+private fun StreamingBubble(response: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier.widthIn(max = 680.dp),
+        ) {
+            Text(
+                response.ifBlank { "Thinking…" },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (response.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
+}
+
+@Composable
 private fun Composer(
     draft: String,
     isSavingMessage: Boolean,
+    isGenerating: Boolean,
     onDraftChange: (String) -> Unit,
     onSend: () -> Unit,
+    onCancel: () -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
@@ -221,7 +272,9 @@ private fun Composer(
                 maxLines = 6,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(
-                    onSend = { if (draft.isNotBlank() && !isSavingMessage) onSend() },
+                    onSend = {
+                        if (draft.isNotBlank() && !isSavingMessage && !isGenerating) onSend()
+                    },
                 ),
                 decorationBox = { innerTextField ->
                     Box {
@@ -239,11 +292,14 @@ private fun Composer(
         }
         androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
         FilledIconButton(
-            onClick = onSend,
-            enabled = draft.isNotBlank() && !isSavingMessage,
+            onClick = if (isGenerating) onCancel else onSend,
+            enabled = isGenerating || (draft.isNotBlank() && !isSavingMessage),
             modifier = Modifier.padding(bottom = 1.dp),
         ) {
-            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send message")
+            Icon(
+                if (isGenerating) Icons.Default.StopCircle else Icons.AutoMirrored.Filled.Send,
+                contentDescription = if (isGenerating) "Stop response" else "Send message",
+            )
         }
     }
 }

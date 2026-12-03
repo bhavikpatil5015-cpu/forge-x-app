@@ -9,6 +9,7 @@ import com.forgex.app.data.PreferenceRepository
 class ForgeXApplication : Application() {
     val database by lazy {
         Room.databaseBuilder(this, ForgeDatabase::class.java, "forge-x.db")
+            .addMigrations(ForgeDatabase.MIGRATION_1_2)
             .build()
     }
 
@@ -18,5 +19,9 @@ class ForgeXApplication : Application() {
 
     val preferences by lazy {
         PreferenceRepository(this)
+    }
+
+    val openRouter by lazy {
+        com.forgex.app.ai.OpenRouterProvider()
     }
 }

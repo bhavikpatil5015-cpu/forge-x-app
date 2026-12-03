@@ -17,14 +17,22 @@ class ConversationRepository(private val dao: ConversationDao) {
     fun observeMessages(conversationId: String): Flow<List<MessageEntity>> =
         dao.observeMessages(conversationId)
 
-    suspend fun addMessage(conversationId: String?, content: String): String =
+    suspend fun addMessage(
+        conversationId: String?,
+        content: String,
+        role: String = "user",
+    ): String =
         dao.addMessage(
             conversationId = conversationId,
             content = content.trim(),
             now = System.currentTimeMillis(),
             newConversationId = UUID.randomUUID().toString(),
             newMessageId = UUID.randomUUID().toString(),
+            role = role,
         )
+
+    suspend fun updateMessage(messageId: String, content: String) =
+        dao.updateMessage(messageId, content)
 
     suspend fun deleteConversation(id: String) = dao.deleteConversation(id)
 
